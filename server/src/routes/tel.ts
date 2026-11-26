@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 import { eq, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { visitEvents, visitSessions, visitors } from "../db/schema.ts";
 import { isMyBrowser, readSession, requireAuth } from "../auth/session.ts";
@@ -249,32 +250,42 @@ const since = (days: number) => sql.raw(`interval '${days} days'`);
 const rows = async <T>(query: ReturnType<typeof sql>) =>
   (await db.execute(query)) as unknown as T[];
 
+/* The spelling postgres hands back is not one every browser will parse. The
+   column is always written here, never taken from a request. */
+const utc = (column: string) =>
+  sql.raw(`to_char(${column} at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`);
+
+// days on the chart are Austin's, like the clock on the desktop
+const ZONE = "America/Chicago";
+
 /** Visits from my own browsers are left out unless a report is asked for them with ?me=1. */
 const withMine = (c: Context) => c.req.query("me") === "1";
 const others = (c: Context) => (withMine(c) ? sql`` : sql`and not s.mine`);
 
+/** A column as the reports group it, so a row's key can be matched again later. */
+const known = (column: string) => sql.raw(`coalesce(nullif(s."${column}", ''), 'unknown')`);
+const source = sql`coalesce(s.utm_source, s.referrer_host, 'direct')`;
+
 /**
- * Live sessions only: every report hides crawlers. `known` drops the rows with
+ * Live sessions only: every report hides crawlers. `named` drops the rows with
  * nothing to show, which is most of them for a campaign tag nobody used.
  */
 const topOf = (
   column: string,
   days: number,
   filter: ReturnType<typeof sql>,
-  { limit = 8, known = false }: { limit?: number; known?: boolean } = {}
+  { limit = 8, named = false }: { limit?: number; named?: boolean } = {}
 ) =>
   rows<{ key: string; count: number }>(sql`
-    select coalesce(nullif(${sql.raw(`s."${column}"`)}, ''), 'unknown') as key, count(*)::int as count
+    select ${known(column)} as key, count(*)::int as count
     from visit_sessions s
     where s.is_bot = false and s.started_at >= now() - ${since(days)} ${filter}
-      ${known ? sql`and nullif(${sql.raw(`s."${column}"`)}, '') is not null` : sql``}
+      ${named ? sql`and nullif(${sql.raw(`s."${column}"`)}, '') is not null` : sql``}
     group by 1 order by 2 desc, 1 limit ${limit}
   `);
 
-telRoutes.get("/overview", requireAuth, async (c) => {
-  const days = daysFrom(c);
-  const filter = others(c);
-
+/** The headline figures for the `days` that ended `ago` days back. */
+const totalsOf = async (days: number, ago: number, filter: SQL) => {
   const [totals] = await rows<Record<string, number>>(sql`
     select
       count(*)::int as sessions,
@@ -285,8 +296,21 @@ telRoutes.get("/overview", requireAuth, async (c) => {
       count(*) filter (where s.authed)::int as signed_in,
       count(*) filter (where s.surface = 'phone')::int as on_phone
     from visit_sessions s
-    where s.is_bot = false and s.started_at >= now() - ${since(days)} ${filter}
+    where s.is_bot = false ${filter}
+      and s.started_at >= now() - ${since(days + ago)} and s.started_at < now() - ${since(ago)}
   `);
+  return totals;
+};
+
+telRoutes.get("/overview", requireAuth, async (c) => {
+  const days = daysFrom(c);
+  const filter = others(c);
+
+  // the same stretch just before, so each figure can say which way it went
+  const [totals, previous] = await Promise.all([
+    totalsOf(days, 0, filter),
+    totalsOf(days, days, filter),
+  ]);
 
   // counted either way, so the window can say how many were left out
   const [{ mine }] = await rows<{ mine: number }>(sql`
@@ -299,15 +323,22 @@ telRoutes.get("/overview", requireAuth, async (c) => {
     where is_bot = true and started_at >= now() - ${since(days)}
   `);
 
+  // every day in the range, the empty ones too, so the bars keep time
   const daily = await rows<{ day: string; sessions: number; visitors: number }>(sql`
-    select s.started_at::date as day, count(*)::int as sessions,
+    select d.day::date as day, count(s.id)::int as sessions,
            count(distinct s.visitor_id)::int as visitors
-    from visit_sessions s
-    where s.is_bot = false and s.started_at >= now() - ${since(days)} ${filter}
+    from generate_series(
+           ((now() - ${since(days)}) at time zone ${ZONE})::date::timestamp,
+           (now() at time zone ${ZONE})::date::timestamp,
+           interval '1 day'
+         ) as d(day)
+    left join visit_sessions s
+      on (s.started_at at time zone ${ZONE})::date = d.day::date
+     and s.is_bot = false and s.started_at >= now() - ${since(days)} ${filter}
     group by 1 order by 1
   `);
 
-  return c.json({ days, ...totals, mine, bots, daily });
+  return c.json({ days, ...totals, previous, mine, bots, daily });
 });
 
 telRoutes.get("/traffic", requireAuth, async (c) => {
@@ -315,18 +346,18 @@ telRoutes.get("/traffic", requireAuth, async (c) => {
   const filter = others(c);
   const [referrers, campaigns, refs, countries, orgs, browsers, systems, devices] =
     await Promise.all([
-      topOf("referrer_host", days, filter, { known: true }),
-      topOf("utm_campaign", days, filter, { known: true }),
-      topOf("ref", days, filter, { known: true }),
+      topOf("referrer_host", days, filter, { named: true }),
+      topOf("utm_campaign", days, filter, { named: true }),
+      topOf("ref", days, filter, { named: true }),
       topOf("country", days, filter),
-      topOf("org", days, filter, { limit: 12, known: true }),
+      topOf("org", days, filter, { limit: 12, named: true }),
       topOf("browser", days, filter),
       topOf("os", days, filter),
       topOf("device", days, filter),
     ]);
 
   const sources = await rows<{ key: string; count: number }>(sql`
-    select coalesce(s.utm_source, s.referrer_host, 'direct') as key, count(*)::int as count
+    select ${source} as key, count(*)::int as count
     from visit_sessions s
     where s.is_bot = false and s.started_at >= now() - ${since(days)} ${filter}
     group by 1 order by 2 desc, 1 limit 10
@@ -346,9 +377,55 @@ telRoutes.get("/traffic", requireAuth, async (c) => {
   });
 });
 
+const did = (name: string, target: string) => sql`exists (
+  select 1 from visit_events e
+  where e.session_id = s.id and e.name = ${name} and coalesce(e.target, '') = ${target}
+)`;
+
+/**
+ * What a row in a report can narrow the visit list to. The SQL is all written
+ * here: a request picks an entry and supplies only the value.
+ */
+const narrowers: Record<string, (value: string) => SQL> = {
+  source: (value) => sql`${source} = ${value}`,
+  campaign: (value) => sql`${known("utm_campaign")} = ${value}`,
+  ref: (value) => sql`${known("ref")} = ${value}`,
+  org: (value) => sql`${known("org")} = ${value}`,
+  country: (value) => sql`${known("country")} = ${value}`,
+  device: (value) => sql`${known("device")} = ${value}`,
+  browser: (value) => sql`${known("browser")} = ${value}`,
+  os: (value) => sql`${known("os")} = ${value}`,
+  // compared as text, so a number too big for the column matches nothing
+  visitor: (value) => sql`s.visitor_id::text = ${value}`,
+  project: (value) => did("project_open", value),
+  link: (value) => did("link_click", value),
+  // "name:target", the way the events report lists them
+  event: (value) => {
+    const colon = value.indexOf(":");
+    return colon < 0 ? did(value, "") : did(value.slice(0, colon), value.slice(colon + 1));
+  },
+  error: (value) => sql`exists (
+    select 1 from visit_events e
+    where e.session_id = s.id and e.name = 'js_error' and coalesce(e.props->>'message', '') = ${value}
+  )`,
+};
+
 /** Recent visits, each with the trail of what they opened, in order. */
 telRoutes.get("/sessions", requireAuth, async (c) => {
-  const limit = Math.min(100, Math.max(1, Math.trunc(Number(c.req.query("limit"))) || 20));
+  const limit = Math.min(200, Math.max(1, Math.trunc(Number(c.req.query("limit"))) || 20));
+  const by = c.req.query("by") ?? "";
+  const value = c.req.query("value");
+  const narrow =
+    Object.hasOwn(narrowers, by) && value != null
+      ? sql`and ${narrowers[by](value.slice(0, 200))}`
+      : sql``;
+  // a list opened from a report covers the days that report did
+  const recent = c.req.query("days") ? sql`and s.started_at >= now() - ${since(daysFrom(c))}` : sql``;
+  const where = sql`s.is_bot = false ${others(c)} ${narrow} ${recent}`;
+
+  const [{ total }] = await rows<{ total: number }>(sql`
+    select count(*)::int as total from visit_sessions s where ${where}
+  `);
 
   const list = await rows<Record<string, unknown>>(sql`
     select s.id, s.visitor_id, s.duration_ms, s.events, s.country, s.org, s.rdns,
@@ -364,12 +441,12 @@ telRoutes.get("/sessions", requireAuth, async (c) => {
                      order by e.at, e.id limit 10) t) as trail
     from visit_sessions s
     left join visitors v on v.id = s.visitor_id
-    where s.is_bot = false ${others(c)}
+    where ${where}
     order by s.started_at desc
     limit ${limit}
   `);
 
-  return c.json({ sessions: list });
+  return c.json({ sessions: list, total });
 });
 
 telRoutes.get("/funnel", requireAuth, async (c) => {
@@ -434,17 +511,61 @@ telRoutes.get("/paths", requireAuth, async (c) => {
 telRoutes.get("/events", requireAuth, async (c) => {
   const days = daysFrom(c);
   const name = c.req.query("name");
+  const scope = sql`s.is_bot = false and e.at >= now() - ${since(days)} ${others(c)}`;
 
   const list = await rows<{ name: string; target: string; count: number; sessions: number }>(sql`
     select e.name, coalesce(e.target, '') as target, count(*)::int as count,
            count(distinct e.session_id)::int as sessions
     from visit_events e join visit_sessions s on s.id = e.session_id
-    where s.is_bot = false and e.at >= now() - ${since(days)} ${others(c)}
-      ${name ? sql`and e.name = ${name}` : sql``}
+    where ${scope} ${name ? sql`and e.name = ${name}` : sql``}
     group by 1, 2 order by 3 desc, 1 limit 30
   `);
 
-  return c.json({ days, events: list });
+  // every kind recorded in the range, to pick from
+  const names = await rows<{ name: string; count: number }>(sql`
+    select e.name, count(*)::int as count
+    from visit_events e join visit_sessions s on s.id = e.session_id
+    where ${scope}
+    group by 1 order by 2 desc, 1
+  `);
+
+  return c.json({ days, events: list, names });
+});
+
+/** A number from an event's props, or null when the browser sent anything else. */
+const reported = (key: string) =>
+  sql.raw(`case when jsonb_typeof(e.props->'${key}') = 'number' then (e.props->>'${key}')::float end`);
+
+/** Errors visitors ran into, and how quickly the page came up for them. */
+telRoutes.get("/health", requireAuth, async (c) => {
+  const days = daysFrom(c);
+  const scope = sql`s.is_bot = false and e.at >= now() - ${since(days)} ${others(c)}`;
+
+  const errors = await rows<Record<string, unknown>>(sql`
+    select coalesce(e.props->>'message', '') as message, coalesce(e.target, '') as source,
+           count(*)::int as count, count(distinct e.session_id)::int as sessions,
+           ${utc("max(e.at)")} as last_at
+    from visit_events e join visit_sessions s on s.id = e.session_id
+    where ${scope} and e.name = 'js_error'
+    group by 1, 2 order by 3 desc, 5 desc limit 20
+  `);
+
+  // web vitals are judged at the 75th percentile; a browser that cannot measure one sends 0
+  const vitals = await rows<Record<string, unknown>>(sql`
+    select s.surface, count(*)::int as samples,
+      percentile_cont(0.75) within group (order by ${reported("lcp")})
+        filter (where ${reported("lcp")} > 0) as lcp,
+      percentile_cont(0.75) within group (order by ${reported("cls")}) as cls,
+      percentile_cont(0.75) within group (order by ${reported("ttfb")})
+        filter (where ${reported("ttfb")} > 0) as ttfb,
+      percentile_cont(0.75) within group (order by ${reported("ready")})
+        filter (where ${reported("ready")} > 0) as ready
+    from visit_events e join visit_sessions s on s.id = e.session_id
+    where ${scope} and e.name = 'web_vitals'
+    group by 1 order by 1
+  `);
+
+  return c.json({ days, errors, vitals });
 });
 
 /** Click positions as fractions of the viewport, so an overlay reads at any size. */
@@ -462,11 +583,6 @@ telRoutes.get("/heatmap", requireAuth, async (c) => {
 
   return c.json({ days, surface, points });
 });
-
-/* The spelling postgres hands back is not one every browser will parse. The
-   column is always written here, never taken from a request. */
-const utc = (column: string) =>
-  sql.raw(`to_char(${column} at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`);
 
 /** Everyone who has been here, newest first, with the shape of their visits. */
 telRoutes.get("/people", requireAuth, async (c) => {
@@ -526,7 +642,8 @@ telRoutes.get("/visit/:id", requireAuth, async (c) => {
   if (!UUID.test(id)) return c.json({ error: "not found" }, 404);
 
   const [visit] = await rows<Record<string, unknown>>(sql`
-    select s.*, v.label, ${utc("s.started_at")} as started_at, ${utc("s.last_seen_at")} as last_seen_at
+    select s.*, v.label, v.visits as visitor_visits,
+           ${utc("s.started_at")} as started_at, ${utc("s.last_seen_at")} as last_seen_at
     from visit_sessions s left join visitors v on v.id = s.visitor_id
     where s.id = ${id}
   `);

@@ -214,6 +214,168 @@ export const run = async ({ browser, t }) => {
   t.check("no page errors", page.pageErrors.length === 0, page.pageErrors.join("\n"));
   await page.close();
 
+  // ---------- which way things went ----------
+  const more = await openPage(browser, {
+    state: seed({ windows: { terminal: win({ zIndex: 1002 }) } }),
+  });
+  await runCommand(more, "open analytics", 1200);
+
+  const figures = await more.$$eval(".an-figure", (els) =>
+    els.map((el) => ({ text: el.innerText, tone: el.querySelector(".an-change")?.className ?? "" }))
+  );
+  const tones = figures.map((f) => f.tone.replace("an-change", "").trim()).join();
+  t.check("each figure says which way it went", figures[0]?.text.includes("18%"), tones);
+  t.check("more visits read as good news", figures[0]?.tone.includes("good"), tones);
+  t.check("shorter visits as bad news", figures[1]?.tone.includes("bad"), tones);
+  t.check("fewer leaving at once as good, in points", figures[2]?.text.includes("7 pts") && figures[2].tone.includes("good"));
+  t.check("and a share that is neither stays grey", figures[3]?.tone.includes("flat"), tones);
+  t.check("the stretch they are held against is named", (await text(more, ".an-body")).includes("against the 30 before"));
+  t.check("projects go by the names on the desktop", (await text(more, ".an-body")).includes("Crave"));
+
+  // the window opened over the terminal, where the pointer was left
+  await more.mouse.move(0, 0);
+  await more.focus(".an-days");
+  await more.keyboard.press("End");
+  const lastDay = await text(more, ".an-readout");
+  t.check("the keyboard reads the chart", lastDay.includes("11 visits, 8 people"), lastDay);
+  await more.keyboard.press("ArrowLeft");
+  const dayBefore = await text(more, ".an-readout");
+  t.check("a day at a time", dayBefore.includes("4 visits, 3 people"), dayBefore);
+
+  await more.click('.an-range button:text-is("7d")');
+  await more.waitForTimeout(500);
+  const week = await more.$$eval(".an-days i", (els) => els.map((el) => el.getBoundingClientRect().width));
+  t.check("a week is seven bars", week.length === 7, `${week.length} bars`);
+  t.check("and they stay thin", week.every((w) => w <= 24), week.map(Math.round).join());
+
+  // ---------- a new range keeps the frame ----------
+  let slowly = false;
+  await more.route("**/api/tel/overview*", async (route) => {
+    if (slowly) await new Promise((resolve) => setTimeout(resolve, 800));
+    const days = Number(new URL(route.request().url()).searchParams.get("days")) || 30;
+    await route.fulfill({ json: { ...tel.overview, days, daily: tel.overview.daily.slice(-days) } });
+  });
+  slowly = true;
+  await more.click('.an-range button:text-is("90d")');
+  await more.waitForTimeout(250);
+  const kept = await text(more, ".an-body");
+  t.check("a new range keeps the last numbers up while it loads", kept.includes("260") && !kept.includes("reading"));
+  t.check("dimmed until the new ones land", (await more.$(".an-report.stale")) !== null);
+  await more.waitForTimeout(900);
+  const ninety = await more.$$eval(".an-days i", (els) => els.length);
+  t.check("and then they do", (await more.$(".an-report.stale")) === null && ninety === 90, `${ninety} bars`);
+  slowly = false;
+
+  // ---------- from a report to the visits behind it ----------
+  const lists = [];
+  more.on("request", (req) => req.url().includes("/api/tel/sessions") && lists.push(req.url()));
+
+  await more.click('.an-tabs button:text-is("Traffic")');
+  await more.waitForTimeout(400);
+  await more.click('.an-rows button:has-text("linkedin")');
+  await more.waitForTimeout(500);
+  t.check("a row in a report opens the visits behind it", (await text(more, ".an-tabs button.on")) === "Visits");
+  t.check("narrowed to that row", (await text(more, ".an-filter")).includes("from linkedin, last 90 days"));
+  t.check(
+    "over the same days the report covered",
+    lists.some((url) => url.includes("by=source") && url.includes("value=linkedin") && url.includes("days=90")),
+    lists.join("\n")
+  );
+
+  await more.click(".an-back");
+  await more.waitForTimeout(400);
+  t.check("back returns to the report", (await text(more, ".an-tabs button.on")) === "Traffic");
+
+  await more.click('.an-rows button:has-text("utexas.edu")');
+  await more.waitForTimeout(400);
+  await more.click(".an-visits li button");
+  await more.waitForTimeout(400);
+  await more.keyboard.press("Escape");
+  await more.waitForTimeout(300);
+  t.check(
+    "Escape steps back as well",
+    (await more.isVisible(".an-filter")) && (await text(more, ".an-filter")).includes("from utexas.edu")
+  );
+
+  t.check("a long list offers more", (await text(more, ".an-more")) === "Show 40 more");
+  lists.length = 0;
+  await more.click(".an-more");
+  await more.waitForTimeout(400);
+  t.check("and asks for them", lists.some((url) => url.includes("limit=80")), lists.join("\n"));
+
+  await more.click(".an-filter button");
+  await more.waitForTimeout(400);
+  t.check("the filter clears to every visit", (await more.$(".an-filter")) === null);
+
+  await more.click('.an-tabs button:text-is("People")');
+  await more.waitForTimeout(400);
+  lists.length = 0;
+  await more.click(".an-person:first-child");
+  await more.waitForTimeout(400);
+  t.check(
+    "anywhere on a person opens their visits",
+    lists.some((url) => url.includes("by=visitor") && url.includes("value=1204")),
+    lists.join("\n")
+  );
+  t.check("all of them, not one stretch", lists.length > 0 && lists.every((url) => !url.includes("days=")));
+
+  await more.click('.an-tabs button:text-is("Visits")');
+  await more.waitForTimeout(400);
+  await more.click(".an-visits li button");
+  await more.waitForTimeout(400);
+  const visit = await text(more, ".an-body");
+  t.check("the timeline says where a link went", visit.includes("github.com /tanushchauhan/four-sight"));
+  t.check("and how fast the page came up", visit.includes("largest paint 1.8 s"));
+  lists.length = 0;
+  await more.click(".an-link");
+  await more.waitForTimeout(400);
+  t.check(
+    "a visit leads to the rest from the same person",
+    lists.some((url) => url.includes("by=visitor") && url.includes("value=1204")),
+    lists.join("\n")
+  );
+
+  // ---------- one kind of event ----------
+  const kinds = [];
+  more.on("request", (req) => req.url().includes("/api/tel/events") && kinds.push(req.url()));
+  await more.click('.an-tabs button:text-is("Events")');
+  await more.waitForTimeout(400);
+  await more.click('.an-chips button:has-text("project_open")');
+  await more.waitForTimeout(400);
+  t.check("one kind of event can be picked", kinds.some((url) => url.includes("name=project_open")), kinds.join("\n"));
+  t.check("and only that kind is listed", (await more.$$eval(".an-events li", (els) => els.length)) === 1);
+  t.check(
+    "the chip says it is on",
+    (await more.getAttribute('.an-chips button:has-text("project_open")', "aria-pressed")) === "true"
+  );
+
+  // ---------- health ----------
+  await more.click('.an-tabs button:text-is("Health")');
+  await more.waitForTimeout(400);
+  const health = await text(more, ".an-body");
+  t.check("health shows how fast the site loads", health.includes("largest paint") && health.includes("1.8 s"));
+  t.check("rated in words as well as colour", health.includes("needs work") && health.includes("poor"));
+  t.check("and the errors visitors hit", health.includes("Cannot read properties of undefined"));
+  lists.length = 0;
+  await more.click(".an-errors button");
+  await more.waitForTimeout(400);
+  t.check("an error opens the visits that hit it", lists.some((url) => url.includes("by=error")), lists.join("\n"));
+
+  // ---------- the phone heatmap ----------
+  const maps = [];
+  more.on("request", (req) => req.url().includes("/api/tel/heatmap") && maps.push(req.url()));
+  await more.click('.an-tabs button:text-is("Heatmap")');
+  await more.waitForTimeout(400);
+  await more.click('.an-seg button:text-is("phone")');
+  await more.waitForTimeout(500);
+  t.check("the heatmap can show phone clicks", maps.some((url) => url.includes("surface=phone")), maps.join("\n"));
+  const phone = await rect(more, ".an-map");
+  t.check("on a map shaped like a phone", phone.h > phone.w * 1.8, `${phone.w}x${phone.h}`);
+  t.check("with nothing to lay over the desktop", (await more.$(".an-toggle")) === null);
+
+  t.check("no page errors reading further", more.pageErrors.length === 0, more.pageErrors.join("\n"));
+  await more.close();
+
   // ---------- live ----------
   const live = await openPage(browser, {
     state: seed({ windows: { terminal: win({ zIndex: 1002 }) } }),

@@ -1034,25 +1034,30 @@ body.resizing * {
 }
 
 /* a segmented control, like the one in a macOS toolbar */
-.an-range {
-  @apply ml-auto flex rounded-lg p-0.5 transition-opacity;
+.an-range,
+.an-seg {
+  @apply flex rounded-lg p-0.5 transition-opacity;
   background: rgb(var(--glass-ink) / 0.06);
+}
+
+.an-range {
+  @apply ml-auto;
 }
 
 .an-range.idle {
   @apply opacity-40;
 }
 
-.an-range button {
+:is(.an-range, .an-seg) button {
   @apply cursor-pointer rounded-md px-2.5 py-0.5 text-xs font-medium tabular-nums transition-colors;
   color: var(--glass-fg-2);
 }
 
-.an-range button:hover {
+:is(.an-range, .an-seg) button:hover {
   color: var(--glass-fg);
 }
 
-.an-range button.on {
+:is(.an-range, .an-seg) button.on {
   background: var(--surface);
   color: var(--glass-fg);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
@@ -1166,7 +1171,20 @@ body.resizing * {
   @apply py-10 text-center text-xs text-ink/45;
 }
 
+.an-report {
+  @apply space-y-4 transition-opacity duration-200;
+}
+
+/* the last numbers, held up while the ones for a new range or filter load */
+.an-report.stale {
+  @apply opacity-55;
+}
+
 /* ---- overview ---- */
+.an-period {
+  @apply mb-2 px-0.5 text-[11px] text-ink/50;
+}
+
 .an-figures {
   @apply grid grid-cols-2 gap-3;
 }
@@ -1193,7 +1211,24 @@ body.resizing * {
 }
 
 .an-value {
-  @apply mt-3 text-[26px] leading-none font-semibold tracking-tight text-ink/90 tabular-nums;
+  @apply mt-3 flex items-baseline gap-2 text-[26px] leading-none font-semibold tracking-tight text-ink/90;
+}
+
+/* green when the change is good news, red when it is not, grey when it is neither */
+.an-change {
+  @apply inline-flex items-center gap-0.5 text-[11px] font-semibold tracking-normal text-ink/45 tabular-nums;
+}
+
+.an-change svg {
+  @apply size-3;
+}
+
+.an-change.good {
+  @apply text-emerald-700 dark:text-emerald-300;
+}
+
+.an-change.bad {
+  @apply text-rose-600 dark:text-rose-300;
 }
 
 .an-readout {
@@ -1201,22 +1236,32 @@ body.resizing * {
 }
 
 .an-days {
-  @apply mt-3 flex h-24 items-end gap-[2px] border-b pb-px;
+  @apply mt-3 flex h-24 items-end rounded-sm border-b pb-px outline-none;
   border-color: var(--glass-line);
 }
 
+.an-days:focus-visible {
+  outline: 2px solid rgb(10 132 255 / 0.55);
+  outline-offset: 4px;
+}
+
+/* each day's slot is the hover target, and the bar inside it stays thin */
 .an-days span {
-  @apply flex-1 rounded-t-[3px] transition-opacity;
+  @apply flex h-full flex-1 items-end justify-center px-px;
+}
+
+.an-days i {
+  @apply w-full max-w-6 rounded-t-[3px] transition-opacity;
   height: max(2px, var(--h));
   background: var(--an-accent);
   opacity: 0.7;
 }
 
-.an-days:hover span {
+.an-days.picking i {
   opacity: 0.3;
 }
 
-.an-days span.on {
+.an-days span.on i {
   opacity: 1;
 }
 
@@ -1239,8 +1284,17 @@ body.resizing * {
   @apply mt-2.5 space-y-0.5;
 }
 
-.an-rows li {
+.an-rows li,
+.an-rows li > button {
   @apply relative flex items-center gap-2 overflow-hidden rounded-md px-2 py-1.5 text-xs text-ink/85;
+}
+
+.an-rows li:has(> button) {
+  @apply p-0;
+}
+
+.an-rows li > button {
+  @apply w-full cursor-pointer text-left transition-colors hover:bg-ink/5;
 }
 
 /* the bar is the row's own background, so the label stays readable over it */
@@ -1363,8 +1417,90 @@ body.resizing * {
   @apply size-4 shrink-0 self-center text-ink/25 transition-colors;
 }
 
-.an-visits button:hover .an-chevron {
+.an-visits button:hover .an-chevron,
+.an-person:hover .an-chevron {
   @apply text-ink/55;
+}
+
+/* the button stretches over its whole row, and the pencil sits above it */
+.an-person {
+  @apply relative transition-colors;
+}
+
+.an-person:hover {
+  background: var(--an-fill);
+}
+
+.an-open {
+  @apply shrink-0 cursor-pointer self-center;
+}
+
+.an-open::after {
+  content: "";
+  @apply absolute inset-0;
+}
+
+.an-person :is(.an-rename, .an-label-input) {
+  @apply relative z-[1];
+}
+
+/* what the visit list was narrowed to, and the way back to all of it */
+.an-filter {
+  @apply flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink/70;
+  background: var(--an-fill);
+}
+
+.an-filter p {
+  @apply min-w-0 flex-1 truncate;
+}
+
+.an-filter b {
+  @apply font-semibold text-ink/90;
+}
+
+.an-filter button {
+  @apply grid size-5 shrink-0 cursor-pointer place-items-center rounded-md text-ink/50 transition-colors hover:bg-ink/10 hover:text-ink/85;
+}
+
+.an-filter svg {
+  @apply size-3.5;
+}
+
+.an-more {
+  @apply mx-auto block cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors hover:bg-ink/5;
+  color: var(--an-accent);
+}
+
+/* ---- events ---- */
+.an-chips {
+  @apply flex flex-wrap gap-1.5;
+}
+
+.an-chips button {
+  @apply flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium text-ink/70 transition-colors hover:text-ink;
+  background: rgb(var(--glass-ink) / 0.06);
+}
+
+.an-chips span {
+  @apply font-sans text-ink/40 tabular-nums;
+}
+
+.an-chips button.on {
+  color: #fff;
+  background: var(--an-accent);
+}
+
+.an-chips button.on span {
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* the light accent of dark mode needs dark text to be read */
+.dark .an-chips button.on {
+  color: rgb(0 0 0 / 0.85);
+}
+
+.dark .an-chips button.on span {
+  color: rgb(0 0 0 / 0.55);
 }
 
 /* ---- one visit in full ---- */
@@ -1407,6 +1543,11 @@ body.resizing * {
 
 .an-hero .an-label-input {
   @apply text-lg;
+}
+
+.an-link {
+  @apply mt-1 cursor-pointer text-[11px] font-medium hover:underline;
+  color: var(--an-accent);
 }
 
 .an-facts {
@@ -1452,7 +1593,15 @@ body.resizing * {
   box-shadow: 0 0 0 3px var(--surface);
 }
 
+.an-timeline .an-key em {
+  @apply text-ink/45 not-italic;
+}
+
 /* ---- heatmap ---- */
+.an-tools {
+  @apply flex items-center gap-3;
+}
+
 .an-toggle {
   @apply flex shrink-0 cursor-pointer items-center gap-2 text-[11px] font-medium text-ink/60 hover:text-ink/85;
 }
@@ -1466,9 +1615,80 @@ body.resizing * {
   box-shadow: inset 0 0 0 1px var(--glass-line);
 }
 
+.an-map.phone {
+  @apply mx-auto h-[26rem] w-auto;
+}
+
 /* above the dock and the widgets, since that is where most clicks land */
 .an-heatmap {
   @apply pointer-events-none fixed inset-0 z-[8500];
+}
+
+/* ---- health ---- */
+.an-vitals {
+  @apply mt-2 w-full border-collapse text-xs;
+}
+
+.an-vitals :is(th, td) {
+  @apply px-2 py-2 text-left align-top font-normal;
+}
+
+.an-vitals thead th {
+  @apply pt-0 text-[11px] text-ink/50;
+}
+
+.an-vitals tbody th {
+  @apply font-medium text-ink/85;
+}
+
+.an-vitals tbody tr {
+  @apply border-t;
+  border-color: var(--glass-line);
+}
+
+.an-vitals :is(th, td):last-child {
+  @apply text-right text-ink/60 tabular-nums;
+}
+
+.an-vital {
+  @apply flex flex-col font-medium text-ink/90 tabular-nums;
+}
+
+.an-vital em {
+  @apply mt-0.5 flex items-center gap-1 text-[10px] font-normal text-ink/55 not-italic;
+}
+
+.an-vital em::before {
+  content: "";
+  @apply size-1.5 rounded-full;
+}
+
+.an-vital.good em::before {
+  @apply bg-emerald-500;
+}
+
+.an-vital.fair em::before {
+  @apply bg-amber-500;
+}
+
+.an-vital.poor em::before {
+  @apply bg-rose-500;
+}
+
+.an-errors li > button {
+  @apply items-start;
+}
+
+.an-errors .an-key {
+  @apply whitespace-normal;
+}
+
+.an-errors .an-key b {
+  @apply line-clamp-2 font-medium;
+}
+
+.an-errors .an-key em {
+  @apply mt-0.5 block truncate text-[11px] text-ink/45 not-italic;
 }
 
 /* ---------------- guestbook ---------------- */

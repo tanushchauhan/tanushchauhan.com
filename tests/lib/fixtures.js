@@ -31,8 +31,13 @@ export const tel = {
   overview: {
     days: 30, sessions: 260, visitors: 190, events: 2140, avg_duration_ms: 96000,
     bounced: 61, signed_in: 0, mine: 12, on_phone: 88, bots: 47,
-    daily: Array.from({ length: 30 }, (_, i) => ({
-      day: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10),
+    previous: {
+      sessions: 220, visitors: 170, events: 1900, avg_duration_ms: 102000,
+      bounced: 66, signed_in: 0, on_phone: 70,
+    },
+    // the route hands back the last `days` of these
+    daily: Array.from({ length: 90 }, (_, i) => ({
+      day: new Date(Date.now() - (89 - i) * 86400000).toISOString().slice(0, 10),
       sessions: 4 + ((i * 7) % 11),
       visitors: 3 + ((i * 5) % 8),
     })),
@@ -70,6 +75,7 @@ export const tel = {
         trail: "finder",
       },
     ],
+    total: 46,
   },
   funnel: { days: 30, landed: 260, opened: 188, project: 96, terminal: 41, clicked: 33, wrote: 6 },
   paths: {
@@ -87,6 +93,25 @@ export const tel = {
       { name: "link_click", target: "github.com", count: 33, sessions: 29 },
       { name: "appearance", target: "theme", count: 18, sessions: 16 },
       { name: "guestbook_post", target: "", count: 6, sessions: 6 },
+    ],
+    names: [
+      { name: "click", count: 210 }, { name: "window_open", count: 188 },
+      { name: "project_open", count: 96 }, { name: "terminal_command", count: 44 },
+      { name: "link_click", count: 33 }, { name: "appearance", count: 18 },
+      { name: "guestbook_post", count: 6 },
+    ],
+  },
+  health: {
+    days: 30,
+    errors: [
+      {
+        message: "Cannot read properties of undefined (reading 'x')", source: "index-Bk2.js:14",
+        count: 7, sessions: 3, last_at: new Date(Date.now() - 2 * 3600000).toISOString(),
+      },
+    ],
+    vitals: [
+      { surface: "desktop", samples: 140, lcp: 1840, cls: 0.02, ttfb: 210, ready: 960 },
+      { surface: "phone", samples: 61, lcp: 3100, cls: 0.31, ttfb: 420, ready: 1700 },
     ],
   },
   people: {
@@ -126,6 +151,7 @@ export const tel = {
       ref: "resume", landing_path: "/", viewport_w: 1512, viewport_h: 950,
       screen_w: 1728, screen_h: 1117, dpr: 2, timezone: "America/Chicago",
       language: "en-US", prefers_dark: false, reduced_motion: false, authed: false, label: null,
+      visitor_visits: 3,
     },
     events: [
       { id: 901, seq: 0, name: "session_start", target: "desktop", at: new Date(Date.now() - 20 * 60000).toISOString() },
@@ -133,7 +159,8 @@ export const tel = {
       { id: 903, seq: 2, name: "window_open", target: "finder", at: new Date(Date.now() - 19.8 * 60000).toISOString() },
       { id: 904, seq: 3, name: "project_open", target: "crave", at: new Date(Date.now() - 19.4 * 60000).toISOString() },
       { id: 905, seq: 4, name: "terminal_command", target: "neofetch", at: new Date(Date.now() - 18.6 * 60000).toISOString() },
-      { id: 906, seq: 5, name: "link_click", target: "github.com", at: new Date(Date.now() - 17.7 * 60000).toISOString() },
+      { id: 906, seq: 5, name: "link_click", target: "github.com", props: { path: "/tanushchauhan/four-sight" }, at: new Date(Date.now() - 17.7 * 60000).toISOString() },
+      { id: 907, seq: 6, name: "web_vitals", target: null, props: { lcp: 1840, cls: 0.02, ttfb: 210, ready: 960 }, at: new Date(Date.now() - 17.6 * 60000).toISOString() },
     ],
   },
   heatmap: {
@@ -295,14 +322,22 @@ export const installFixtures = async (page, { authed = true, building } = {}) =>
     r.fulfill({ json: { number: 1204, visits: 1, since: "2026-09-01T00:00:00Z", total: 1204 } })
   );
 
-  await page.route("**/api/tel/overview*", (r) => r.fulfill({ json: tel.overview }));
+  await page.route("**/api/tel/overview*", (r) => {
+    const days = Number(new URL(r.request().url()).searchParams.get("days")) || 30;
+    return r.fulfill({ json: { ...tel.overview, days, daily: tel.overview.daily.slice(-days) } });
+  });
   await page.route("**/api/tel/traffic*", (r) => r.fulfill({ json: tel.traffic }));
   await page.route("**/api/tel/sessions*", (r) => r.fulfill({ json: tel.sessions }));
   await page.route("**/api/tel/funnel*", (r) => r.fulfill({ json: tel.funnel }));
   await page.route("**/api/tel/paths*", (r) => r.fulfill({ json: tel.paths }));
   await page.route("**/api/tel/heatmap*", (r) => r.fulfill({ json: tel.heatmap }));
   await page.route("**/api/tel/people*", (r) => r.fulfill({ json: tel.people }));
-  await page.route("**/api/tel/events*", (r) => r.fulfill({ json: tel.events }));
+  await page.route("**/api/tel/events*", (r) => {
+    const name = new URL(r.request().url()).searchParams.get("name");
+    const events = tel.events.events.filter((e) => !name || e.name === name);
+    return r.fulfill({ json: { ...tel.events, events } });
+  });
+  await page.route("**/api/tel/health*", (r) => r.fulfill({ json: tel.health }));
   await page.route("**/api/tel/live", (r) => r.fulfill({ json: tel.live }));
   await page.route("**/api/tel/visit/*", (r) => r.fulfill({ json: tel.visit }));
   await page.route("**/api/tel/people/*", (r) =>
