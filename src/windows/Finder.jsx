@@ -108,13 +108,21 @@ const Finder = ({ windowKey }) => {
         openItem(selected);
         return;
       }
-      // with a peek open, the preview follows the selection
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      // up and down move a row of the grid; with a peek open, the preview follows
+      const grid = document.querySelector(`#${windowKey} ul.content`);
+      const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 1;
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key];
       if (step && items.length) {
         e.preventDefault();
         const at = items.findIndex((item) => item.id === selectedId);
-        const next =
-          items[at === -1 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length];
+        const row = (i) => Math.floor(i / columns);
+        let to = at + step;
+        if (at === -1) to = step > 0 ? 0 : items.length - 1;
+        else if (Math.abs(step) === 1) to = (to + items.length) % items.length;
+        else if (to < 0) to = at;
+        // nothing directly below: the last item, if there is a row below at all
+        else if (to >= items.length) to = row(at) < row(items.length - 1) ? items.length - 1 : at;
+        const next = items[to];
         setSelectedId(next.id);
         if (previewing) setQuickLook({ item: next, windowKey });
       }
@@ -170,7 +178,7 @@ const Finder = ({ windowKey }) => {
             {items.map((item) => (
               <li
                 key={item.id}
-                className={clsx(item.position, item.id === selectedId && "selected")}
+                className={clsx(item.id === selectedId && "selected")}
                 onClick={() => {
                   setSelectedId(item.id);
                   if (previewing) setQuickLook({ item, windowKey });

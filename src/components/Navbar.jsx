@@ -28,28 +28,32 @@ const Navbar = () => {
   return (
     <nav>
       <div className="nav-left">
-        <img
-          src="/images/logo.svg"
-          alt="About this desktop"
-          className="bar-glyph h-4 cursor-pointer"
+        <button
+          type="button"
+          className="bar-button"
+          aria-label="About this desktop"
           title="About this desktop"
           onClick={() => openWindow("about")}
-        />
+        >
+          <img src="/images/logo.svg" alt="" className="bar-glyph h-4" />
+        </button>
         <p className="text-sm font-bold">Tanush's Portfolio</p>
         <ul>
           {navLinks.map(({ id, name, type }) => (
-            <li
-              key={id}
-              // a nav entry is either a Finder location or a window of its own
-              onClick={() =>
-                type === "finder"
-                  ? openFinderWindow(locations.work)
-                  : locations[type]
-                    ? openFinderWindow(locations[type])
-                    : openWindow(type)
-              }
-            >
-              <p>{name}</p>
+            <li key={id}>
+              <button
+                type="button"
+                // a nav entry is either a Finder location or a window of its own
+                onClick={() =>
+                  type === "finder"
+                    ? openFinderWindow(locations.work)
+                    : locations[type]
+                      ? openFinderWindow(locations[type])
+                      : openWindow(type)
+                }
+              >
+                {name}
+              </button>
             </li>
           ))}
         </ul>
@@ -57,18 +61,19 @@ const Navbar = () => {
 
       <div className="nav-right">
         <ul>
-          {navIcons.map(({ id, img }) => {
+          {navIcons.map(({ id, img, label }) => {
             const action = Object.entries(iconActions).find(([name]) =>
               img.includes(name)
             )?.[1];
             return (
               <li key={id}>
-                <img
-                  src={img}
-                  className="icon-hover bar-glyph"
-                  alt={`icon-${id}`}
-                  onClick={action}
-                />
+                {action ? (
+                  <button type="button" className="bar-button" aria-label={label} onClick={action}>
+                    <img src={img} className="icon-hover bar-glyph" alt="" />
+                  </button>
+                ) : (
+                  <img src={img} className="size-4 bar-glyph opacity-80" alt="" />
+                )}
               </li>
             );
           })}

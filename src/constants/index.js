@@ -6,7 +6,7 @@ export const navLinks = [
 
 export const navIcons = [
   { id: 1, img: "/icons/wifi.svg" },
-  { id: 2, img: "/icons/search.svg" },
+  { id: 2, img: "/icons/search.svg", label: "Search" },
 ];
 
 /** Each wallpaper is a light and dark pair. */
@@ -104,7 +104,7 @@ export const highlights = [
     title:
       "STARS: From Spatiotemporal Dynamics to Social Representations in Human-Robot Interaction · CoRL 2026",
     description:
-      "A study of how robots can read social context from motion. I built the control baselines the learned representations were measured against, across 260 Optuna trials and 10-seed sweeps.",
+      "A self-supervised graph VAE for social navigation. I built and tuned the MLP and autoencoder baselines over 260 Optuna trials. Averaged over 10 seeds, the best baseline reached 0.33 macro F1 against 0.50 for STARS.",
     image: "/images/papers/stars-corl2026.webp",
     link: "https://arxiv.org/abs/2609.40245",
     cta: "Read the paper",
@@ -128,6 +128,16 @@ export const highlights = [
     image: "/images/posters/poster-robot.svg",
     link: "https://www.linkedin.com/in/tanushchauhan",
     cta: "More on LinkedIn",
+  },
+  {
+    id: 7,
+    tag: "Hackathon Win",
+    title: "Four Sight · Hardware Track winner",
+    description:
+      "A search and rescue robot driven from a 3D-printed AR visor, with person segmentation running on the iPhone inside it and Nemotron agents that take voice commands and triage survivors. HackUTD 2026 @ UT Dallas.",
+    image: "/images/projects/four-sight.webp",
+    link: "https://devpost.com/software/four-sight-dbfriq",
+    cta: "See it on Devpost",
   },
   {
     id: 4,
@@ -216,6 +226,18 @@ export const gallery = [
     image: "/images/projects/notch.jpg",
   },
   {
+    id: 14,
+    name: "four-sight.jpg",
+    group: "Projects",
+    image: "/images/projects/four-sight.webp",
+  },
+  {
+    id: 15,
+    name: "aethren.jpg",
+    group: "Projects",
+    image: "/images/projects/aethren.webp",
+  },
+  {
     id: 6,
     name: "memeqa-acl2025.png",
     group: "Research & Awards",
@@ -262,14 +284,13 @@ export const gallery = [
   },
 ];
 
-const project = (id, name, windowPosition, position, about, links = []) => ({
+const project = (id, name, windowPosition, about, links = []) => ({
   id,
   type: id,
   name,
   icon: "folder",
   kind: "folder",
   windowPosition,
-  position,
   children: [
     {
       id: `${id}-about`,
@@ -277,7 +298,6 @@ const project = (id, name, windowPosition, position, about, links = []) => ({
       icon: "txt",
       kind: "file",
       fileType: "txt",
-      position: "top-4 left-4",
       data: about,
     },
     ...links,
@@ -293,41 +313,70 @@ export const locations = {
     kind: "folder",
     children: [
       project(
-        "crave",
-        "Crave",
+        "four-sight",
+        "Four Sight",
         "top-[6vh] right-[2vw]",
-        "top-4 left-4",
         {
-          name: "Crave · about.txt",
-          subtitle: "AI dining concierge · Hook 'Em Hacks 2026 winner",
-          image: "/images/projects/crave.jpg",
+          name: "Four Sight · about.txt",
+          subtitle: "Rescue robot and AR visor · HackUTD 2026 Hardware Track winner",
+          image: "/images/projects/four-sight.webp",
           description: [
-            "Crave is an AI dining concierge. A voice agent (ElevenLabs) calls custom Supabase Edge Function tools to query the database and reconcile group food preferences using Titan embeddings + pgvector HNSW search.",
-            "It also does receipt-OCR bill splitting and ships a B2B analytics chatbot for restaurants.",
-            "Won Best Use of Supabase and Most Startup Ready at Hook 'Em Hacks 2026, UT Austin.",
-            "Stack: React Native · Next.js 16 · AWS Bedrock · Supabase + pgvector · AWS Lambda · ElevenLabs",
+            "Four Sight is a search robot and a 3D-printed AR visor for finding people trapped under rubble. The rescuer wears the visor and sees through the robot's camera: tilting their head aims it, and a thumb joystick on a glove drives the robot.",
+            "The robot, prada, is a PiCrawler on a Raspberry Pi 5 that streams its camera at up to 120 fps. When it finds someone, the rescuer can talk to them through its speaker and microphone, and prada drops an AirTag on the spot so responders can walk straight there.",
+            "The visor is an iPhone in a printed headset with biconvex lenses. A SwiftUI and Metal app shows the robot's video in stereo, masks people in it with YOLO26n-seg through Core ML, and steers by head pose from ARKit.",
+            "When nobody is driving, prada explores on its own and hands control to a rescuer once it finds someone. Nemotron agents take voice commands, put critical survivors first and keep a queue of everyone found. Video, drive commands and the emergency stop stay on the local network.",
+            "Won the Hardware Track at HackUTD 2026.",
+            "Stack: Swift · SwiftUI · Metal · Core ML · ARKit · Python · Raspberry Pi 5 · Node.js · TypeScript · NVIDIA Nemotron · SpacetimeDB",
           ],
         },
         [
           {
-            id: "crave-gh",
+            id: "four-sight-devpost",
             name: "devpost.com",
             icon: "/icons/file.svg",
             kind: "link",
             fileType: "url",
-            href: "https://devpost.com/software/crave-onrtlb",
-            position: "top-4 left-32",
+            href: "https://devpost.com/software/four-sight-dbfriq",
           },
           {
-            id: "crave-img",
+            id: "four-sight-gh",
+            name: "github.com",
+            icon: "/icons/github.svg",
+            kind: "link",
+            fileType: "url",
+            href: "https://github.com/tanushchauhan/four-sight",
+          },
+          {
+            id: "four-sight-img",
             name: "preview.jpg",
             icon: "image",
             kind: "file",
             fileType: "img",
-            position: "top-4 left-60",
             data: {
-              name: "crave · preview.jpg",
-              imageUrl: "/images/projects/crave.jpg",
+              name: "four sight · preview.jpg",
+              imageUrl: "/images/projects/four-sight.webp",
+            },
+          },
+          {
+            id: "four-sight-navigation",
+            name: "navigation.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "four sight · navigation.jpg",
+              imageUrl: "/images/projects/four-sight-navigation.webp",
+            },
+          },
+          {
+            id: "four-sight-beacon",
+            name: "beacon.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "four sight · beacon.jpg",
+              imageUrl: "/images/projects/four-sight-beacon.webp",
             },
           },
         ],
@@ -336,7 +385,6 @@ export const locations = {
         "shoo",
         "Shoo!",
         "top-[24vh] right-[2vw]",
-        "top-4 left-32",
         {
           name: "Shoo! · about.txt",
           subtitle: "Edge-AI wildlife deterrent · Texas Convergent IoT Case",
@@ -355,7 +403,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://github.com/tanushchauhan/Shoo",
-            position: "top-4 left-32",
           },
           {
             id: "shoo-img",
@@ -363,7 +410,6 @@ export const locations = {
             icon: "image",
             kind: "file",
             fileType: "img",
-            position: "top-4 left-60",
             data: {
               name: "shoo · preview.jpg",
               imageUrl: "/images/projects/shoo.jpg",
@@ -375,7 +421,6 @@ export const locations = {
         "kindred",
         "Kindred",
         "top-[42vh] right-[2vw]",
-        "top-4 left-60",
         {
           name: "Kindred · about.txt",
           subtitle: "AI marketplace · Texas Convergent Health Tech Case",
@@ -394,7 +439,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://github.com/tanushchauhan/kindred",
-            position: "top-4 left-32",
           },
         ],
       ),
@@ -402,7 +446,6 @@ export const locations = {
         "prism",
         "Prism",
         "top-[6vh] right-[10vw]",
-        "top-40 left-4",
         {
           name: "Prism · about.txt",
           subtitle: "Multi-agent product strategy platform",
@@ -420,7 +463,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://devpost.com/software/prism-l2nb54",
-            position: "top-4 left-32",
           },
           {
             id: "prism-gh",
@@ -429,7 +471,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://github.com/tanushchauhan/Prism",
-            position: "top-4 left-60",
           },
         ],
       ),
@@ -437,7 +478,6 @@ export const locations = {
         "grademate",
         "GradeMate",
         "top-[24vh] right-[10vw]",
-        "top-40 left-32",
         {
           name: "GradeMate · about.txt",
           subtitle: "1,180+ installs · live on the App Store",
@@ -456,7 +496,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://github.com/tanushchauhan/GradeMate",
-            position: "top-4 left-32",
           },
           {
             id: "grademate-app",
@@ -465,7 +504,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://apps.apple.com/us/app/grademate-for-hac/id6705125322",
-            position: "top-4 left-60",
           },
         ],
       ),
@@ -473,7 +511,6 @@ export const locations = {
         "eye-tracker",
         "Eye Tracker",
         "top-[42vh] right-[10vw]",
-        "top-40 left-60",
         {
           name: "Eye Tracker · about.txt",
           subtitle: "3D gaze control · Best Overall, ECLAIR Robotics",
@@ -493,7 +530,6 @@ export const locations = {
             icon: "image",
             kind: "file",
             fileType: "img",
-            position: "top-4 left-32",
             data: {
               name: "eye tracker · poster.png",
               imageUrl: "/images/posters/poster-eye.svg",
@@ -505,7 +541,6 @@ export const locations = {
         "systems",
         "Gates to Threads",
         "top-[6vh] right-[18vw]",
-        "top-76 left-4",
         {
           name: "Gates to Threads · about.txt",
           subtitle: "A processor, a compiler, and an emulator · CS 429H",
@@ -525,7 +560,6 @@ export const locations = {
             icon: "image",
             kind: "file",
             fileType: "img",
-            position: "top-4 left-32",
             data: {
               name: "gates to threads · poster.png",
               imageUrl: "/images/posters/poster-systems.svg",
@@ -537,7 +571,6 @@ export const locations = {
         "notch",
         "Notch",
         "top-[24vh] right-[18vw]",
-        "top-76 left-32",
         {
           name: "Notch · about.txt",
           subtitle: "Strength log for iPhone and Apple Watch · live on the App Store",
@@ -557,7 +590,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://notch.tanushchauhan.com/",
-            position: "top-4 left-32",
           },
           {
             id: "notch-app",
@@ -566,7 +598,111 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://apps.apple.com/us/app/notch-strength-log/id6802840962",
-            position: "top-4 left-60",
+          },
+        ],
+      ),
+      project(
+        "crave",
+        "Crave",
+        "top-[60vh] right-[2vw]",
+        {
+          name: "Crave · about.txt",
+          subtitle: "AI dining concierge · Hook 'Em Hacks 2026 winner",
+          image: "/images/projects/crave.jpg",
+          description: [
+            "Crave is an AI dining concierge. A voice agent (ElevenLabs) calls custom Supabase Edge Function tools to query the database and reconcile group food preferences using Titan embeddings + pgvector HNSW search.",
+            "It also does receipt-OCR bill splitting and ships a B2B analytics chatbot for restaurants.",
+            "Won Best Use of Supabase and Most Startup Ready at Hook 'Em Hacks 2026, UT Austin.",
+            "Stack: React Native · Next.js 16 · AWS Bedrock · Supabase + pgvector · AWS Lambda · ElevenLabs",
+          ],
+        },
+        [
+          {
+            id: "crave-gh",
+            name: "devpost.com",
+            icon: "/icons/file.svg",
+            kind: "link",
+            fileType: "url",
+            href: "https://devpost.com/software/crave-onrtlb",
+          },
+          {
+            id: "crave-img",
+            name: "preview.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "crave · preview.jpg",
+              imageUrl: "/images/projects/crave.jpg",
+            },
+          },
+        ],
+      ),
+      project(
+        "aethren",
+        "Aethren",
+        "top-[60vh] right-[10vw]",
+        {
+          name: "Aethren · about.txt",
+          subtitle: "Pixel-art spellcasting RPG played with Arduino gloves",
+          image: "/images/projects/aethren.webp",
+          description: [
+            "Aethren is a pixel-art spellcasting game played with a glove. Each glove is an Arduino Uno R4 WiFi with a rotary dial on the wrist, buttons and a touch pad on the fingers, an accelerometer, a buzzer and a small LCD, streaming its sensors over Wi-Fi 40 times a second.",
+            "Turning the dial spins a wheel of twelve Fire, Frost and Storm spells. Each one is cast as a timed ritual of button presses, swings and arm raises, and hitting every step in the sweet spot makes it stronger.",
+            "MediaPipe pose tracking runs in the browser on the laptop's webcam. When an enemy winds up, you sidestep, duck or raise an arm to dodge or block it.",
+            "The story runs from a rainy forest to a castle gate guarded by the Ruined Gatekeeper. Two laptops pair through a small Node hub that bridges the gloves' UDP to WebSockets, to fight him together or duel each other in real time.",
+            "Stack: React 19 · TypeScript · Vite · Zustand · MediaPipe · Arduino C++ · Node.js · WebSockets · Socket.IO",
+          ],
+        },
+        [
+          {
+            id: "aethren-gh",
+            name: "github.com",
+            icon: "/icons/github.svg",
+            kind: "link",
+            fileType: "url",
+            href: "https://github.com/tanushchauhan/aethren",
+          },
+          {
+            id: "aethren-devpost",
+            name: "devpost.com",
+            icon: "/icons/file.svg",
+            kind: "link",
+            fileType: "url",
+            href: "https://devpost.com/software/once-upon-a-memory",
+          },
+          {
+            id: "aethren-img",
+            name: "preview.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "aethren · preview.jpg",
+              imageUrl: "/images/projects/aethren.webp",
+            },
+          },
+          {
+            id: "aethren-gloves",
+            name: "gloves.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "aethren · gloves.jpg",
+              imageUrl: "/images/projects/aethren-gloves.webp",
+            },
+          },
+          {
+            id: "aethren-spell-wheel",
+            name: "spell-wheel.jpg",
+            icon: "image",
+            kind: "file",
+            fileType: "img",
+            data: {
+              name: "aethren · spell-wheel.jpg",
+              imageUrl: "/images/projects/aethren-spell-wheel.webp",
+            },
           },
         ],
       ),
@@ -585,7 +721,6 @@ export const locations = {
         name: "STARS · CoRL 2026",
         icon: "folder",
         kind: "folder",
-        position: "top-4 left-4",
         children: [
           {
             id: "stars-corl-2026",
@@ -593,7 +728,6 @@ export const locations = {
             icon: "txt",
             kind: "file",
             fileType: "txt",
-            position: "top-4 left-4",
             data: {
               name: "STARS · paper.txt",
               subtitle: "Accepted at CoRL 2026",
@@ -602,8 +736,8 @@ export const locations = {
                 "STARS: From Spatiotemporal Dynamics to Social Representations in Human-Robot Interaction.",
                 "Tsoi, N., Munje, M. J., Oberoi, T., Maheshwari, R., Zheng, P., Chauhan, T., Stone, P., Biswas, J.",
                 "Conference on Robot Learning (CoRL), 2026. arXiv:2609.40245.",
-                "How a robot can read social context from the way people move. I built the control baselines the learned representations were measured against: a raw-feature probe and a frozen MLP-autoencoder encoder, over 260 Optuna trials and 10-seed sweeps.",
-                "The paper is on arXiv ahead of the conference, November 9 to 12 in Austin.",
+                "STARS is a self-supervised graph VAE for social navigation. I built and tuned the MLP and autoencoder baselines it was measured against, over 260 Optuna trials.",
+                "Averaged over 10 seeds, the best baseline reached 0.33 macro F1, against 0.50 for STARS.",
               ],
             },
           },
@@ -614,7 +748,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://arxiv.org/abs/2609.40245",
-            position: "top-4 left-32",
           },
           {
             id: "stars-project",
@@ -623,7 +756,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://larg.github.io/stars/",
-            position: "top-4 left-60",
           },
         ],
       },
@@ -633,7 +765,6 @@ export const locations = {
         name: "MemeQA · ACL 2025",
         icon: "folder",
         kind: "folder",
-        position: "top-4 left-32",
         children: [
           {
             id: "memeqa-acl-2025",
@@ -641,7 +772,6 @@ export const locations = {
             icon: "txt",
             kind: "file",
             fileType: "txt",
-            position: "top-4 left-4",
             data: {
               name: "MemeQA · paper.txt",
               subtitle: "Published at ACL 2025",
@@ -661,7 +791,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://aclanthology.org/2025.acl-long.927/",
-            position: "top-4 left-32",
           },
           {
             id: "memeqa-dataset",
@@ -670,7 +799,6 @@ export const locations = {
             kind: "link",
             fileType: "url",
             href: "https://github.com/npnkhoi/memeqa",
-            position: "top-4 left-60",
           },
         ],
       },
@@ -689,7 +817,6 @@ export const locations = {
         icon: "txt",
         kind: "file",
         fileType: "txt",
-        position: "top-4 left-4",
         data: {
           name: "about-me.txt",
           subtitle: "Hey, I am Tanush",
@@ -709,7 +836,6 @@ export const locations = {
         icon: "txt",
         kind: "file",
         fileType: "txt",
-        position: "top-4 left-32",
         data: {
           name: "fun-facts.txt",
           subtitle: "Things my résumé does not say",
@@ -727,7 +853,6 @@ export const locations = {
         icon: "image",
         kind: "file",
         fileType: "img",
-        position: "top-4 left-60",
         data: { name: "me.png", imageUrl: "/images/me.jpg" },
       },
       {
@@ -736,7 +861,6 @@ export const locations = {
         icon: "image",
         kind: "file",
         fileType: "img",
-        position: "top-32 left-4",
         data: {
           name: "get-to-know-me.png",
           imageUrl: "/images/poster-tanush.jpg",
@@ -757,7 +881,6 @@ export const locations = {
         icon: "txt",
         kind: "file",
         fileType: "txt",
-        position: "top-4 left-4",
         data: {
           name: "boring_portfolio_v1.txt",
           subtitle: "My first one, kept as a baseline",
@@ -777,7 +900,6 @@ export const locations = {
         icon: "txt",
         kind: "file",
         fileType: "txt",
-        position: "top-4 left-32",
         data: {
           name: "how_to_center_a_div.txt",
           subtitle: "Still the answer, most days",
@@ -818,7 +940,6 @@ export const applications = {
       kind: "app",
       app: "analytics",
       owner: true,
-      position: "top-4 left-4",
     },
     {
       id: "app-terminal",
@@ -826,7 +947,6 @@ export const applications = {
       icon: "terminal",
       kind: "app",
       app: "terminal",
-      position: "top-4 left-32",
     },
     {
       id: "app-finder",
@@ -834,7 +954,6 @@ export const applications = {
       icon: "finder",
       kind: "app",
       location: "work",
-      position: "top-4 left-60",
     },
     {
       id: "app-safari",
@@ -842,7 +961,6 @@ export const applications = {
       icon: "safari",
       kind: "app",
       app: "safari",
-      position: "top-32 left-4",
     },
     {
       id: "app-photos",
@@ -850,7 +968,6 @@ export const applications = {
       icon: "photos",
       kind: "app",
       app: "photos",
-      position: "top-32 left-32",
     },
     {
       id: "app-contact",
@@ -858,7 +975,6 @@ export const applications = {
       icon: "contact",
       kind: "app",
       app: "contact",
-      position: "top-32 left-60",
     },
     {
       id: "app-guestbook",
@@ -866,7 +982,6 @@ export const applications = {
       icon: "guestbook",
       kind: "app",
       app: "guestbook",
-      position: "top-60 left-4",
     },
     {
       id: "app-about",
@@ -874,7 +989,6 @@ export const applications = {
       icon: "settings",
       kind: "app",
       app: "about",
-      position: "top-60 left-32",
     },
   ],
 };

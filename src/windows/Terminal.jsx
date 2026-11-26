@@ -9,6 +9,7 @@ import { MatrixOverlay, SnakeOverlay } from "./TermOverlay.jsx";
 import { refreshWidgets } from "../utils/widgets.js";
 import { registerVisit } from "../utils/visit.js";
 import { track } from "../utils/telemetry.js";
+import { isLink, openFile } from "../utils/files.js";
 import { MAN } from "#constants/man.js";
 
 const USER = "tanush@tanushchauhan.com";
@@ -63,6 +64,8 @@ const cowsay = (text) => {
     "                ||     ||",
   ].join("\n");
 };
+
+const PROJECT_NAME_WIDTH = Math.max(...locations.work.children.map((p) => p.name.length));
 
 /* ---------- virtual filesystem (mirrors the Finder) ---------- */
 const fileNode = (item) => ({ name: item.name, kind: "file", item });
@@ -272,14 +275,18 @@ export const TerminalBody = () => {
   const bodyRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({
-        history: history.slice(-200),
-        cwd,
-        cmdHistory: cmdHistory.slice(-50),
-      })
-    );
+    try {
+      localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({
+          history: history.slice(-200),
+          cwd,
+          cmdHistory: cmdHistory.slice(-50),
+        })
+      );
+    } catch {
+      // storage is blocked, so the session lasts as long as the page
+    }
   }, [history, cwd, cmdHistory]);
 
   // contentEditable rather than an <input>, so password managers leave it alone
@@ -310,12 +317,8 @@ export const TerminalBody = () => {
     if (node.secret) return print(node.secret);
 
     const item = node.item;
-    if (["fig", "url"].includes(item.fileType) && item.href) {
-      window.open(item.href, "_blank", "noopener,noreferrer");
-      return print([`Opening ${item.href} in a new tab…`]);
-    }
-    openWindow(`${item.fileType}File`, item.data);
-    print([`Opening ${item.name}…`]);
+    openFile(item, openWindow);
+    print([isLink(item) ? `Opening ${item.href} in a new tab…` : `Opening ${item.name}…`]);
   };
 
   const APPS = {
@@ -459,7 +462,7 @@ export const TerminalBody = () => {
       print([
         ...locations.work.children.map((p) => {
           const about = p.children?.[0]?.data;
-          return `  ${p.name.padEnd(12)} ${about?.subtitle ?? ""}`;
+          return `  ${p.name.padEnd(PROJECT_NAME_WIDTH)} ${about?.subtitle ?? ""}`;
         }),
         "",
         "'cd projects/crave' then 'cat about.txt', or 'open projects'.",

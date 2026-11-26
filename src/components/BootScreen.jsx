@@ -3,7 +3,22 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { play } from "../utils/sound.js";
 
-const seen = () => sessionStorage.getItem("booted") === "1";
+// a browser told not to keep site data throws on any storage access
+const seen = () => {
+  try {
+    return sessionStorage.getItem("booted") === "1";
+  } catch {
+    return false;
+  }
+};
+
+const remember = () => {
+  try {
+    sessionStorage.setItem("booted", "1");
+  } catch {
+    // the boot screen plays on every load instead
+  }
+};
 
 const wantsMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -14,7 +29,7 @@ const BootScreen = () => {
   const timelineRef = useRef(null);
 
   const finish = useCallback(() => {
-    sessionStorage.setItem("booted", "1");
+    remember();
     setDone(true);
   }, []);
 

@@ -39,6 +39,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // React and GSAP are most of the bundle and change far less often than the
+        // site, so a deploy leaves them cached
+        manualChunks: (id) =>
+          /node_modules\/(react|react-dom|scheduler|gsap)\//.test(id) ? "vendor" : undefined,
+      },
+    },
+  },
   resolve: {
     alias: {
       "#components": fileURLToPath(new URL("./src/components", import.meta.url)),

@@ -45,7 +45,8 @@ const Safari = () => {
         <div className="space-y-2">
           {highlights.map(({ id, tag, title, description, image, link, cta }) => (
             <div key={id} className="blog-post">
-              <img src={image} alt={title} />
+              {/* the window stays mounted while closed, and an eager image would load with the desktop */}
+              <img src={image} alt={title} loading="lazy" decoding="async" />
               <div className="content">
                 <p>{tag}</p>
                 <h3>{title}</h3>

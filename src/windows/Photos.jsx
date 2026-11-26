@@ -13,7 +13,7 @@ const Photos = () => {
       <div id="window-header">
         <WindowControls target="photos" />
         <h2>Gallery</h2>
-        <p className="ml-auto text-xs text-neutral-400">{gallery.length} items</p>
+        <p className="ml-auto text-xs text-ink/45">{gallery.length} items</p>
       </div>
 
       <div className="photos-body">

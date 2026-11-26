@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { locations } from "#constants";
 import useWindowStore from "#store/window.js";
 import { track } from "../utils/telemetry.js";
+import { openFile } from "../utils/files.js";
 import AppIcon from "./AppIcon.jsx";
 
 const APP_ENTRIES = [
@@ -53,11 +54,7 @@ const Spotlight = () => {
         icon: item.icon,
         chip: item.kind === "link",
         kind: "Files",
-        run: () => {
-          if (["fig", "url"].includes(item.fileType) && item.href)
-            return window.open(item.href, "_blank", "noopener,noreferrer");
-          openWindow(`${item.fileType}File`, item.data);
-        },
+        run: () => openFile(item, openWindow),
       });
     };
     Object.values(locations).forEach((loc) => addItem(loc, null));

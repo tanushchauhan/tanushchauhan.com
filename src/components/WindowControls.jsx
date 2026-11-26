@@ -5,9 +5,19 @@ const WindowControls = ({ target }) => {
 
   return (
     <div id="window-controls">
-      <div className="close" onClick={() => closeWindow(target)} />
-      <div className="minimize" onClick={() => minimizeWindow(target)} />
-      <div className="maximize" onClick={() => toggleMaximize(target)} />
+      <button type="button" className="close" aria-label="Close" onClick={() => closeWindow(target)} />
+      <button
+        type="button"
+        className="minimize"
+        aria-label="Minimize"
+        onClick={() => minimizeWindow(target)}
+      />
+      <button
+        type="button"
+        className="maximize"
+        aria-label="Maximize"
+        onClick={() => toggleMaximize(target)}
+      />
     </div>
   );
 };

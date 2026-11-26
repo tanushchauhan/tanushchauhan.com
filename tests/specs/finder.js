@@ -59,6 +59,24 @@ export const run = async ({ browser, t }) => {
   await page.waitForTimeout(200);
   t.check("and forward goes in again", (await title()).startsWith("MemeQA"));
 
+  // ---------- the arrows follow the grid ----------
+  await page.click('#finder .sidebar li:has-text("Projects")');
+  await page.waitForTimeout(200);
+  const names = await page.$$eval("#finder ul.content li p", (els) => els.map((el) => el.innerText));
+  const columns = await page.$eval(
+    "#finder ul.content",
+    (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length
+  );
+  const picked = () => page.$eval("#finder ul.content li.selected p", (el) => el.innerText);
+
+  await page.click(`#finder ul.content li:has-text("${names[0]}")`);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(150);
+  t.check("down moves a whole row", columns > 1 && (await picked()) === names[columns], `${columns} columns`);
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(150);
+  t.check("and up comes back", (await picked()) === names[0]);
+
   t.check("no page errors", page.pageErrors.length === 0, page.pageErrors.join(" | "));
   await page.close();
 };

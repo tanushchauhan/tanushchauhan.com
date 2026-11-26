@@ -198,7 +198,15 @@ nav .nav-left ul {
 }
 
 nav .nav-left ul li {
+  @apply flex;
+}
+
+nav .nav-left ul button {
   @apply cursor-pointer text-sm font-medium opacity-85 transition-opacity hover:opacity-100;
+}
+
+.bar-button {
+  @apply flex cursor-pointer items-center justify-center;
 }
 
 nav .nav-right {
@@ -759,7 +767,7 @@ body.resizing * {
   @apply size-4;
 }
 
-#window-controls div {
+#window-controls button {
   @apply size-3 cursor-pointer rounded-full;
 }
 
@@ -971,7 +979,7 @@ body.resizing * {
 }
 
 [id^="finder"] ul.content {
-  @apply relative flex-1 overflow-y-auto p-4;
+  @apply grid flex-1 grid-cols-[repeat(auto-fill,6rem)] content-start gap-x-4 gap-y-3 overflow-y-auto p-4;
 }
 
 .finder-status {
@@ -992,7 +1000,7 @@ body.resizing * {
 }
 
 [id^="finder"] ul.content li {
-  @apply absolute flex w-24 cursor-pointer flex-col items-center gap-1 rounded-lg p-2 text-center hover:bg-ink/5;
+  @apply flex w-24 cursor-pointer flex-col items-center gap-1 rounded-lg p-2 text-center hover:bg-ink/5;
 }
 
 [id^="finder"] ul.content li img,

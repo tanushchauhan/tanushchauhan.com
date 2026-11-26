@@ -24,6 +24,7 @@ import useWindowStore from "#store/window.js";
 import useAuthStore from "#store/auth.js";
 import { useAppearance } from "../utils/appearance.js";
 import { track } from "../utils/telemetry.js";
+import { openFile, trackFolder } from "../utils/files.js";
 
 /* ---------------- app registry ---------------- */
 const APPS = [
@@ -66,10 +67,9 @@ const ProjectsApp = () => {
   const current = stack[stack.length - 1];
 
   const openItem = (item) => {
-    if (item.kind === "folder") return setStack((s) => [...s, item]);
-    if (["fig", "url"].includes(item.fileType) && item.href)
-      return window.open(item.href, "_blank", "noopener,noreferrer");
-    setFile(item);
+    if (item.kind !== "folder") return openFile(item, () => setFile(item));
+    trackFolder(item);
+    setStack((s) => [...s, item]);
   };
 
   if (file) {
@@ -138,7 +138,7 @@ const HighlightsApp = () => (
     <div className="space-y-4">
       {highlights.map(({ id, tag, title, description, image, link, cta }) => (
         <div key={id} className="m-card">
-          <img src={image} alt={title} />
+          <img src={image} alt={title} loading="lazy" decoding="async" />
           <div className="body">
             <p className="tag">{tag}</p>
             <h3>{title}</h3>

@@ -44,4 +44,23 @@ export const run = async ({ browser, t }) => {
   t.check("it is skipped entirely under reduced motion", (await still.$("#boot")) === null);
   t.check("and the desktop is shown at once", await still.isVisible("#dock"));
   await still.close();
+
+  // ---------- no storage ----------
+  // Chrome throws on any storage access for a site that may not keep data
+  const refused = await openPage(browser, { settle: false });
+  await refused.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, name, {
+        configurable: true,
+        get() {
+          throw new DOMException("Access is denied for this document.", "SecurityError");
+        },
+      });
+    }
+  });
+  await refused.reload({ waitUntil: "domcontentloaded" });
+  await refused.waitForTimeout(2500);
+  t.check("a browser that blocks site data still gets the desktop", await refused.isVisible("#dock"));
+  t.check("and no page errors", refused.pageErrors.length === 0, refused.pageErrors.join(" | "));
+  await refused.close();
 };

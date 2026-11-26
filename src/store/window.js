@@ -4,16 +4,10 @@ import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import { play, setSoundEnabled } from "../utils/sound.js";
 import { track } from "../utils/telemetry.js";
-import { derefData, parentOf, refFor } from "../constants/index.js";
+import { trackFolder } from "../utils/files.js";
+import { derefData, refFor } from "../constants/index.js";
 
 const INITIAL_Z_INDEX = 1000;
-
-/** A folder directly inside Projects is one of the projects, and worth its own event. */
-const trackFolder = (location) => {
-  if (!location?.id) return;
-  const project = parentOf(location.id)?.id === "work";
-  track(project ? "project_open" : "folder_open", location.id);
-};
 
 export const FINDER_KEYS = ["finder", "finder2", "finder3"];
 

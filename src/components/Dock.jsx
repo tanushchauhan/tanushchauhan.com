@@ -19,6 +19,7 @@ const MIN_WINDOW_META = {
   txtFile: { icon: "txt", name: "Text" },
   imgFile: { icon: "image", name: "Image" },
   about: { icon: "/images/avatar-tanush.svg", name: "About this desktop" },
+  analytics: { icon: "analytics", name: "Analytics" },
 };
 
 const Dock = () => {
